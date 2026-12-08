@@ -25,6 +25,7 @@ async function main() {
     options: {
       contract: { type: "string", short: "c" },
       badge: { type: "string", short: "b" },
+      token: { type: "string", short: "t" },
       network: { type: "string", short: "n" },
       json: { type: "boolean" },
       "no-fetch": { type: "boolean" },
@@ -32,11 +33,11 @@ async function main() {
     },
   });
   if (values.help || !positionals.length) {
-    console.log("Usage: airdropguard <link | domain | @handle | project name> [--contract ADDR] [--badge BADGE_ID] [--network testnet|mainnet|devnet] [--json] [--no-fetch]");
+    console.log("Usage: airdropguard <link | domain | @handle | project name> [--contract ADDR] [--token TICKER] [--badge BADGE_ID] [--network testnet|mainnet|devnet] [--json] [--no-fetch]");
     process.exit(values.help ? 0 : 1);
   }
   const report = await runCheck(
-    { target: positionals.join(" "), contract: values.contract, badgeId: values.badge, network: values.network as Network | undefined, fetchPage: !values["no-fetch"] },
+    { target: positionals.join(" "), contract: values.contract, token: values.token, badgeId: values.badge, network: values.network as Network | undefined, fetchPage: !values["no-fetch"] },
     defaultDeps(),
   );
   console.log(values.json ? JSON.stringify(report, null, 2) : formatReport(report));

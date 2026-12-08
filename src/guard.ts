@@ -6,6 +6,7 @@ import { checkDomainAge } from "./checks/domainAge.js";
 import { checkPageContent } from "./checks/content.js";
 import { checkContractFormat } from "./checks/contract.js";
 import { checkBadge } from "./checks/badge.js";
+import { checkCmc } from "./checks/cmc.js";
 import { scoreEvidence } from "./score.js";
 
 export const VERSION = "0.1.0";
@@ -27,6 +28,10 @@ export async function runCheck(input: CheckInput, deps: Deps, projects: Official
   }
 
   if (input.contract) evidence.push(checkContractFormat(input.contract));
+
+  if (input.token || input.contract) {
+    pending.push(checkCmc(target, { token: input.token, contract: input.contract }, deps, { apiKey: deps.cmcApiKey, baseUrl: deps.cmcBaseUrl }));
+  }
 
   if (input.badgeId) {
     pending.push(checkBadge(input.badgeId, deps, { network: input.network, targetDomain: target.registrableDomain }));

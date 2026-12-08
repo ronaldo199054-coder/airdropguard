@@ -32,7 +32,7 @@ export function parseCheckBody(b: any): CheckInput {
   const net = b.network as Network | undefined;
   if (net && !["mainnet", "testnet", "devnet"].includes(net)) throw Object.assign(new Error("`network` must be mainnet|testnet|devnet"), { status: 400 });
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 300) : undefined);
-  return { target: b.target.trim().slice(0, 2048), contract: str(b.contract), badgeId: str(b.badgeId ?? b.badge), network: net, fetchPage: b.fetchPage !== false };
+  return { target: b.target.trim().slice(0, 2048), contract: str(b.contract), token: str(b.token), badgeId: str(b.badgeId ?? b.badge), network: net, fetchPage: b.fetchPage !== false };
 }
 
 export function buildServer(deps: Deps = defaultDeps(), cfg = getConfig()) {

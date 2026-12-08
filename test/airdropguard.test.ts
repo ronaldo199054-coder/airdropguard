@@ -120,3 +120,39 @@ test("helpers: similarity, keyword scan, input normalisation, x402 stub", async 
   const on = await x402Gate({ enabled: true, price: "0.01", asset: "CCD", payTo: "3bUU", network: "testnet" }, "/check", undefined);
   assert.equal(on.allowed, false);
 });
+
+// ---- CoinMarketCap checks (Build with CMC Round 2) ----
+const CMC_INFO_CCD = { data: { "18031": { id: 18031, name: "Concordium", symbol: "CCD", slug: "concordium", urls: { website: ["https://www.concordium.com/"], twitter: ["https://twitter.com/ConcordiumNet"] }, contract_address: [] } }, status: { error_code: 0 } };
+const CMC_MAP_CCD = { data: [{ id: 18031, name: "Concordium", symbol: "CCD", slug: "concordium", rank: 250 }, { id: 99999, name: "Copy Coin Dog", symbol: "CCD", slug: "ccd-copy", rank: null }] };
+const CMC_QUOTE_CCD = { data: { "18031": { cmc_rank: 250, quote: { USD: { price: 0.002, market_cap: 25_000_000, volume_24h: 1_200_000, last_updated: "2026-12-07T14:00:00Z" } } } } };
+const cmcRoutes = [
+  { match: (u: string) => u.includes("/v1/cryptocurrency/map?symbol=CCD"), json: CMC_MAP_CCD },
+  { match: (u: string) => u.includes("/v2/cryptocurrency/info?id=18031"), json: CMC_INFO_CCD },
+  { match: (u: string) => u.includes("/v2/cryptocurrency/quotes/latest?id=18031"), json: CMC_QUOTE_CCD },
+];
+
+test("8. CMC: ticker CCD on a fake domain → official-site mismatch warning", async () => {
+  const deps = { ...mockDeps([...cmcRoutes, { match: (u) => u.startsWith("https://rdap.test/"), json: rdap("2026-12-01T00:00:00Z") }]), cmcApiKey: "test", cmcBaseUrl: "https://cmc.test" };
+  const r = await runCheck({ target: "ccd-rewards.app", token: "CCD", fetchPage: false }, deps);
+  const site = r.evidence.find((e) => e.check === "cmc_official_site");
+  assert.equal(site?.status, "warn");
+  assert.match(site!.detail, /concordium\.com/);
+  assert.ok(r.evidence.some((e) => e.check === "cmc_ticker_collision"));
+  assert.ok(r.evidence.some((e) => e.check === "cmc_market" && e.status === "info"));
+  assert.ok(r.evidence.every((e) => !e.check.startsWith("cmc") || e.source?.startsWith("https://cmc.test")));
+});
+
+test("9. CMC: ticker CCD on the official domain → pass", async () => {
+  const deps = { ...mockDeps([...cmcRoutes, { match: (u) => u.startsWith("https://rdap.test/"), json: rdap("2002-04-03T00:00:00Z") }]), cmcApiKey: "test", cmcBaseUrl: "https://cmc.test" };
+  const r = await runCheck({ target: "https://www.concordium.com/", token: "CCD", fetchPage: false }, deps);
+  assert.equal(r.evidence.find((e) => e.check === "cmc_official_site")?.status, "pass");
+  assert.equal(r.verdict, "likely legit");
+});
+
+test("10. CMC: no key → skipped as unknown, weight 0", async () => {
+  const deps = mockDeps([{ match: (u) => u.startsWith("https://rdap.test/"), json: rdap("2002-04-03T00:00:00Z") }]);
+  const r = await runCheck({ target: "concordium.com", token: "CCD", fetchPage: false }, deps);
+  const e = r.evidence.find((x) => x.check === "cmc_listing");
+  assert.equal(e?.status, "unknown");
+  assert.equal(e?.weight, 0);
+});

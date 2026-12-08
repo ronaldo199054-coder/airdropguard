@@ -23,6 +23,8 @@ export interface AppConfig {
   x402Enabled: boolean;
   x402Price: string;
   x402Asset: string;
+  cmcApiKey: string;
+  cmcBaseUrl: string;
 }
 
 export function getConfig(): AppConfig {
@@ -38,6 +40,8 @@ export function getConfig(): AppConfig {
     x402Enabled: (e.X402_ENABLED ?? "false").toLowerCase() === "true",
     x402Price: e.X402_PRICE ?? "0.01",
     x402Asset: e.X402_ASSET ?? "CCD",
+    cmcApiKey: e.CMC_API_KEY ?? "",
+    cmcBaseUrl: (e.CMC_BASE_URL ?? "https://pro-api.coinmarketcap.com").replace(/\/$/, ""),
   };
 }
 
@@ -48,5 +52,7 @@ export function defaultDeps(cfg = getConfig()): Deps {
     rdapUrl: cfg.rdapUrl,
     timeoutMs: cfg.timeoutMs,
     now: () => new Date(),
+    cmcApiKey: cfg.cmcApiKey || undefined,
+    cmcBaseUrl: cfg.cmcBaseUrl,
   };
 }

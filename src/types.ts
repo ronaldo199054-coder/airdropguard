@@ -20,6 +20,8 @@ export interface CheckInput {
   target: string;
   /** Optional contract address (EVM 0x… or Concordium <index,subindex>). */
   contract?: string;
+  /** Optional token ticker (e.g. "CCD", "$PEPE") the airdrop claims to give out; checked on CoinMarketCap. */
+  token?: string;
   /** Optional Concordium agent badge token address (base58) or Concordium account address. */
   badgeId?: string;
   /** Optional network override for the badge lookup (the registry resolves it from the badge otherwise). */
@@ -63,4 +65,7 @@ export interface Deps {
   rdapUrl: string;
   timeoutMs: number;
   now: () => Date;
+  /** CoinMarketCap Pro API key; CMC checks are skipped when absent. */
+  cmcApiKey?: string;
+  cmcBaseUrl?: string;
 }
